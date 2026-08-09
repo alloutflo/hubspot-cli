@@ -32,6 +32,7 @@ describe('lib/mcp/clients', () => {
       'claude',
       'cursor',
       'gemini',
+      'opencode',
       'vscode',
       'windsurf',
     ]);
@@ -45,6 +46,11 @@ describe('lib/mcp/clients', () => {
       '.codeium',
       'windsurf',
       'mcp_config.json',
+    ]);
+    expect(getMcpClientPathSegments('opencode')).toEqual([
+      '.config',
+      'opencode',
+      'opencode.json',
     ]);
   });
 

@@ -1651,6 +1651,7 @@ export const commands = {
       claudeCode: 'Claude Code',
       cursor: 'Cursor',
       gemini: 'Gemini CLI',
+      openCode: 'OpenCode',
       windsurf: 'Windsurf',
       vsCode: 'VSCode',
       args: {
@@ -1700,6 +1701,12 @@ export const commands = {
         geminiNotFound:
           "Gemini CLI is not installed (missing 'gemini' command). Install it and re-run hs mcp setup.",
         geminiInstallFailed: 'Failed to configure Gemini CLI',
+        // OpenCode
+        configuringOpenCode: 'Configuring OpenCode...',
+        configuredOpenCode: 'Configured OpenCode',
+        openCodeNotFound:
+          "OpenCode is not installed (missing 'opencode' command). Install it and re-run hs mcp setup.",
+        openCodeInstallFailed: 'Failed to configure OpenCode',
         alreadyInstalled:
           'HubSpot CLI mcp server already installed, reinstalling',
         // Windsurf

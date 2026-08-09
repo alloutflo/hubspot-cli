@@ -24,12 +24,14 @@ const cursor: McpClientId = 'cursor';
 const vscode: McpClientId = 'vscode';
 const codex: McpClientId = 'codex';
 const gemini: McpClientId = 'gemini';
+const opencode: McpClientId = 'opencode';
 
 const clientLabels: Record<McpClientId, string> = {
   codex: commands.mcp.setup.codex,
   claude: commands.mcp.setup.claudeCode,
   cursor: commands.mcp.setup.cursor,
   gemini: commands.mcp.setup.gemini,
+  opencode: commands.mcp.setup.openCode,
   vscode: commands.mcp.setup.vsCode,
   windsurf: commands.mcp.setup.windsurf,
 };
@@ -151,6 +153,10 @@ export async function configureMcpServer(
 
     if (derivedTargets.includes(gemini)) {
       await runSetupFunction(() => setupGemini(mcpCommand));
+    }
+
+    if (derivedTargets.includes(opencode)) {
+      await runSetupFunction(() => setupOpenCode(mcpCommand));
     }
 
     uiLogger.info(commands.mcp.setup.success(derivedTargets));
@@ -449,6 +455,45 @@ export async function setupGemini(
     });
     logError(error);
 
+    return false;
+  }
+}
+
+export async function setupOpenCode(
+  mcpCommand: McpCommand = defaultMcpCommand
+): Promise<boolean> {
+  try {
+    SpinniesManager.add('openCodeSpinner', {
+      text: commands.mcp.setup.spinners.configuringOpenCode,
+    });
+
+    try {
+      await execAsync('opencode --version');
+    } catch (error) {
+      SpinniesManager.fail('openCodeSpinner', {
+        text: commands.mcp.setup.spinners.openCodeNotFound,
+      });
+      return false;
+    }
+
+    const mcpCommandWithAgent = buildCommandWithAgentString(
+      mcpCommand,
+      opencode
+    );
+
+    await execAsync(
+      `opencode mcp add "${mcpServerName}"${buildEnvFlagString(mcpCommand)} -- ${mcpCommandWithAgent.command} ${mcpCommandWithAgent.args.join(' ')}`
+    );
+
+    SpinniesManager.succeed('openCodeSpinner', {
+      text: commands.mcp.setup.spinners.configuredOpenCode,
+    });
+    return true;
+  } catch (error) {
+    SpinniesManager.fail('openCodeSpinner', {
+      text: commands.mcp.setup.spinners.openCodeInstallFailed,
+    });
+    logError(error);
     return false;
   }
 }

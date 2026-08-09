@@ -1,7 +1,7 @@
 export const MCP_SERVER_NAME = 'HubSpotDev';
 
 export type McpClientId =
-  'codex' | 'claude' | 'cursor' | 'gemini' | 'vscode' | 'windsurf';
+  'codex' | 'claude' | 'cursor' | 'gemini' | 'opencode' | 'vscode' | 'windsurf';
 
 type McpClientDetection = {
   type: 'json' | 'text';
@@ -46,6 +46,13 @@ export const MCP_CLIENTS: McpClient[] = [
     detection: {
       type: 'json',
       pathSegments: ['.gemini', 'settings.json'],
+    },
+  },
+  {
+    id: 'opencode',
+    detection: {
+      type: 'json',
+      pathSegments: ['.config', 'opencode', 'opencode.json'],
     },
   },
   {

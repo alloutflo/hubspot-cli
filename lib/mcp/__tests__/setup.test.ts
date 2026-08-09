@@ -2,6 +2,7 @@ import { execAsync } from '../../../mcp-server/utils/command.js';
 import {
   setupCodex,
   setupGemini,
+  setupOpenCode,
   setupClaudeCode,
   setupCursor,
   setupWindsurf,
@@ -57,6 +58,7 @@ describe('lib/mcp/setup', () => {
       expect(toolValues).toContain('claude');
       expect(toolValues).toContain('cursor');
       expect(toolValues).toContain('gemini');
+      expect(toolValues).toContain('opencode');
       expect(toolValues).toContain('vscode');
       expect(toolValues).toContain('windsurf');
     });
@@ -66,6 +68,15 @@ describe('lib/mcp/setup', () => {
       expect(geminiTool).toBeDefined();
       expect(geminiTool?.name).toBe(commands.mcp.setup.gemini);
       expect(geminiTool?.value).toBe('gemini');
+    });
+
+    it('should include OpenCode in the supported tools list', () => {
+      const openCodeTool = supportedTools.find(
+        tool => tool.value === 'opencode'
+      );
+      expect(openCodeTool).toBeDefined();
+      expect(openCodeTool?.name).toBe(commands.mcp.setup.openCode);
+      expect(openCodeTool?.value).toBe('opencode');
     });
   });
 
@@ -253,6 +264,112 @@ describe('lib/mcp/setup', () => {
         text: commands.mcp.setup.spinners.geminiInstallFailed,
       });
       expect(mockedLogError).toHaveBeenCalledWith(error);
+    });
+  });
+
+  describe('setupOpenCode', () => {
+    const mockMcpCommand = {
+      command: 'test-command',
+      args: ['--arg1', '--arg2'],
+    };
+
+    it('should successfully configure OpenCode when command is available', async () => {
+      mockedExecAsync.mockResolvedValueOnce({
+        stdout: 'opencode version 1.0.0',
+        stderr: '',
+      });
+      mockedExecAsync.mockResolvedValueOnce({ stdout: '', stderr: '' });
+
+      const result = await setupOpenCode(mockMcpCommand);
+
+      expect(result).toBe(true);
+      expect(mockedSpinniesManager.add).toHaveBeenCalledWith(
+        'openCodeSpinner',
+        {
+          text: commands.mcp.setup.spinners.configuringOpenCode,
+        }
+      );
+      expect(mockedExecAsync).toHaveBeenCalledWith('opencode --version');
+      expect(mockedExecAsync).toHaveBeenCalledWith(
+        'opencode mcp add "HubSpotDev" -- test-command --arg1 --arg2 --ai-agent opencode'
+      );
+      expect(mockedSpinniesManager.succeed).toHaveBeenCalledWith(
+        'openCodeSpinner',
+        {
+          text: commands.mcp.setup.spinners.configuredOpenCode,
+        }
+      );
+    });
+
+    it('should use default mcp command when none provided', async () => {
+      mockedExecAsync.mockResolvedValueOnce({
+        stdout: 'opencode version 1.0.0',
+        stderr: '',
+      });
+      mockedExecAsync.mockResolvedValueOnce({ stdout: '', stderr: '' });
+
+      const result = await setupOpenCode();
+
+      expect(result).toBe(true);
+      expect(mockedExecAsync).toHaveBeenCalledWith(
+        'opencode mcp add "HubSpotDev" -- hs mcp start --ai-agent opencode'
+      );
+    });
+
+    it('should handle opencode command not found', async () => {
+      mockedExecAsync.mockRejectedValueOnce(
+        new Error('Command not found: opencode')
+      );
+
+      const result = await setupOpenCode(mockMcpCommand);
+
+      expect(result).toBe(false);
+      expect(mockedSpinniesManager.fail).toHaveBeenCalledWith(
+        'openCodeSpinner',
+        {
+          text: commands.mcp.setup.spinners.openCodeNotFound,
+        }
+      );
+    });
+
+    it('should handle OpenCode installation failure', async () => {
+      const error = new Error('Some other error');
+      mockedExecAsync.mockResolvedValueOnce({
+        stdout: 'opencode version 1.0.0',
+        stderr: '',
+      });
+      mockedExecAsync.mockRejectedValueOnce(error);
+
+      const result = await setupOpenCode(mockMcpCommand);
+
+      expect(result).toBe(false);
+      expect(mockedSpinniesManager.fail).toHaveBeenCalledWith(
+        'openCodeSpinner',
+        {
+          text: commands.mcp.setup.spinners.openCodeInstallFailed,
+        }
+      );
+      expect(mockedLogError).toHaveBeenCalledWith(error);
+    });
+
+    it('should pass through environment variables in command', async () => {
+      const mockMcpCommandWithEnv = {
+        command: 'test-command',
+        args: ['--arg1'],
+        env: { HUBSPOT_MCP_STANDALONE: 'true' },
+      };
+      mockedExecAsync.mockResolvedValueOnce({
+        stdout: 'opencode version 1.0.0',
+        stderr: '',
+      });
+      mockedExecAsync.mockResolvedValueOnce({ stdout: '', stderr: '' });
+
+      const result = await setupOpenCode(mockMcpCommandWithEnv);
+
+      expect(result).toBe(true);
+      expect(mockedExecAsync).toHaveBeenCalledWith(
+        'opencode mcp add "HubSpotDev" --env HUBSPOT_MCP_STANDALONE="true" -- test-command --arg1 --ai-agent opencode'
+      );
     });
   });
 
@@ -617,6 +734,26 @@ describe('lib/mcp/setup', () => {
       expect(result).toEqual(['cursor']);
       expect(mockedPromptUser).not.toHaveBeenCalledWith(
         expect.objectContaining({ name: 'selectedTargets' })
+      );
+    });
+
+    it('should configure OpenCode when provided as a target', async () => {
+      mockedExecAsync
+        .mockResolvedValueOnce({
+          stdout: 'opencode version 1.0.0',
+          stderr: '',
+        })
+        .mockResolvedValueOnce({ stdout: '', stderr: '' });
+
+      const result = await configureMcpServer({
+        targets: ['opencode'],
+        standalone: false,
+      });
+
+      expect(result).toEqual(['opencode']);
+      expect(mockedExecAsync).toHaveBeenCalledWith('opencode --version');
+      expect(mockedExecAsync).toHaveBeenCalledWith(
+        'opencode mcp add "HubSpotDev" -- hs mcp start --ai-agent opencode'
       );
     });
 
